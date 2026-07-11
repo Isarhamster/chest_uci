@@ -73,9 +73,7 @@ int check_no_solution(const char *line)
     return 0;
 }
 
-/* --- Bug 4 fix: rewrite parse_chest_move ---
- *
- * Convert a single chest move token to UCI coordinate notation.
+/* Convert a single chest move token to UCI coordinate notation.
  * Returns length of UCI string, or 0 if parse fails.
  *
  * Chest move formats:
@@ -237,10 +235,6 @@ int parse_time_ms(const char *line)
     return -1;
 }
 
-/* --- Bug 7 fix: read entire file into buffer --- */
-/* Returns malloc'd buffer (caller frees) or NULL */
-
-/* --- Bug 1 fix: parse refutation moves when no solution --- */
 /* Parse first refutation move from a "refu" line */
 int parse_refu_move(const char *line, char *uci)
 {
@@ -277,7 +271,6 @@ void extract_bestmove()
     char refu_move[LINE_SIZE] = "";
     int n = 1;
 
-    /* Read entire file into memory for robust two-pass parsing (Bug 7 fix) */
     char *lines_buf[4096];
     int num_lines = 0;
     int solution_line_idx = -1;
@@ -367,7 +360,6 @@ void extract_bestmove()
             }
         }
     } else if (no_solution) {
-        /* Bug 1 fix: parse first refutation move */
         for (int i = 0; i < num_lines; i++) {
             if (parse_refu_move(lines_buf[i], refu_move)) {
                 strncpy(bestmove, refu_move, sizeof(bestmove) - 1);
@@ -381,7 +373,6 @@ void extract_bestmove()
     for (int i = 0; i < num_lines; i++)
         free(lines_buf[i]);
 
-    /* Bug 1 fix: always emit a bestmove */
     if (bestmove[0])
         printf("bestmove %s\n", bestmove);
     else
@@ -409,7 +400,6 @@ int main(void) {
         else if (!strcmp(line, "isready")) {
             printf("readyok\n");
         }
-        /* Bug 3 fix: handle position startpos */
         else if (!strncmp(line, "position startpos", 17)) {
             strcpy(current_fen, START_FEN);
         }
@@ -463,7 +453,6 @@ int main(void) {
             }
             /* Unknown setoption targets are silently ignored */
     	}
-        /* Bug 5 fix: handle "go" with or without depth */
         else if (line == strstr(line, "go")) {
             const char *dp = strstr(line, "depth ");
             if (dp) {
