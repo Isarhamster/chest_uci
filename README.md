@@ -56,7 +56,9 @@ Supported are the following operations:
 	    
 ### Supported Options
 - job
-- backend    
+- backend
+   
+<img width="585" height="152" alt="chest_uci_option_dialog" src="https://github.com/user-attachments/assets/21589e59-9439-4c14-be9b-0b92f0eb4054" />
 
 ## Debugging 
 
