@@ -60,6 +60,13 @@ Supported are the following operations:
    
 <img width="585" height="152" alt="chest_uci_option_dialog" src="https://github.com/user-attachments/assets/21589e59-9439-4c14-be9b-0b92f0eb4054" />
 
+### Starting Analysis
+
+chest_uci triggers the analysis whenever the UCI command "search depth <n>" is seen, thus in ChessX, searching with the 
+engine must be switched from "Move interval" to "Search depth" and then select and start chest_uci from the Analysis Pane.
+
+<img width="358" height="46" alt="chest_uci_search_depth" src="https://github.com/user-attachments/assets/a6c21d12-916a-46e3-8a1d-deceac127f48" />
+
 ## Debugging 
 
 In case something does not work as expected, you can look into the process by activating
