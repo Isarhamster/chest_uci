@@ -13,7 +13,7 @@
 #define CMD_FILE  "chest_input.txt"
 #define OUT_FILE  "chest_output.txt"
 
-#define VERSION "CHEST_UCI 1.0"
+#define VERSION "CHEST_UCI 1.1"
 #define COPYRIGHT "(C) Jens Nissen 2025"
 #define DCHEST "./dchest"
 
@@ -22,7 +22,7 @@ char dchest[260] = DCHEST;
 
 static char current_fen[LINE_SIZE] = {0};
 static char job_type[32] = {0};
-static char depth[32] = {0};
+unsigned int depth = 0;
 
 void chomp(char *s) {
     s[strcspn(s, "\r\n")] = 0;
@@ -41,7 +41,7 @@ void write_chest_input(const char *fen)
     fprintf(f, "LE\n");
     fprintf(f, "j%s\n", job_type);
     fprintf(f, "F %s\n", current_fen);
-    fprintf(f, "z%s%c\n", depth, side);
+    fprintf(f, "z%d%c\n", depth, side);
     fprintf(f, "..\n");
 
     fclose(f);
@@ -51,7 +51,8 @@ void write_chest_input(const char *fen)
 void run_chest(void) {
     char cmd[LINE_SIZE];
     snprintf(cmd, sizeof(cmd), "%s %s > %s", dchest, CMD_FILE, OUT_FILE);
-    system(cmd);
+    int ret = system(cmd);
+    if (ret<0) printf("info string Error calling %s\n", dchest);
 }
 
 int parse_mate_length(const char *line)
@@ -64,7 +65,7 @@ int parse_mate_length(const char *line)
 
 int check_no_solution(const char *line)
 {
-    if (line == strstr(line, "No Solution"))
+    if (line == strstr(line, "No solution"))
         return 1;
     return 0;
 }
@@ -101,7 +102,6 @@ int parse_time_ms(const char *line)
     p = strchr(line, '=');
     if (!p)
         return -1;
-
     /* scan number after '=' */
     if (sscanf(p + 1, " %lf", &sec) == 1)
     {
@@ -130,14 +130,18 @@ void extract_bestmove()
     while (fgets(line, sizeof(line), f)) {
 
         if (check_no_solution(line))
-            break;
-        
+        {
+        	printf("info string No solution in %d moves\n", depth);
+        	printf("info depth %d nodes 1 time 1 score mate 99 pv --\n", depth);
+        	continue;
+        }
+		
         if (mate < 0) {
             mate = parse_mate_length(line);
-            fgetpos(f, &setPoint);
+            if (mate >= 0) fgetpos(f, &setPoint);
             continue;
         }
-
+        
         int t = parse_time_ms(line);
         if (t >= 0) {
             time_ms = t;
@@ -184,7 +188,7 @@ int main(void) {
     while (fgets(line, sizeof(line), stdin)) {
         chomp(line);
 
-        if (!strcmp(line, "uci")) {
+        if (!strcmp(line, "uci")) {	
         	printf("id name %s\n", VERSION);
             printf("id author %s\n", COPYRIGHT);
             /* Job option */
@@ -214,14 +218,29 @@ int main(void) {
             dchest[sizeof(dchest) - 1] = '\0';
             dchest[strlen(dchest) - 1] = '\0'; // Remove trailing '\"'
     	}
-        else if (line == strstr(line, "go depth ")) {
-        	
-        	strncpy(depth, line+9, sizeof(depth)-1);
-            depth[sizeof(depth)-1] = 0;
-            write_chest_input(current_fen);
-            run_chest();
-
-            extract_bestmove();
+        else if (line == strstr(line, "go ")) {
+        	char command[16];
+			if (sscanf(line, "go %15s %u", command, &depth) == 2)
+        	{
+        		if (strcmp(command, "movetime") == 0) // Hack: Seconds used as search depth
+        		{
+        			depth = depth / 1000;
+        		}
+        	    else if (strcmp(command, "depth") != 0)
+        		{
+        			continue;
+        		}
+        		if (!depth || (depth > 30)) depth = 30; // Limit from dchest 3.1.9
+        		write_chest_input(current_fen);
+            	run_chest();
+           		extract_bestmove();
+        	}
+        	else if (line == strstr(line, "go infinite")) {
+        		depth = 30; // Limit from dchest 3.1.9
+        		write_chest_input(current_fen);
+            	run_chest();
+           		extract_bestmove();
+        	}
         }
         else if (!strcmp(line, "quit")) {
             break;
